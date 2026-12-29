@@ -4,7 +4,7 @@ const plainFetch = window.fetch.bind(window);
 function showLogin() {
   if (document.getElementById("login")) return;
   document.body.insertAdjacentHTML("beforeend", `<div id="login" style="position:fixed;inset:0;z-index:20;background:#252b3b;display:grid;place-items:center">
-    <form class="card" style="width:min(340px,92vw)"><h2>Studio Vibes</h2><small>Sign in to the Management Portal</small>
+    <form class="card" style="width:min(340px,92vw)"><img src="logo.jpg" alt="EK Aravindhan Group of Companies"><small>Sign in to the Management Portal</small>
     <label class="field">Username<input name="username" autocomplete="username" required></label>
     <label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label>
     <p class="error"></p><button class="dark" style="width:100%">Sign in</button></form></div>`);

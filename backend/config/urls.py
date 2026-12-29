@@ -9,4 +9,4 @@ urlpatterns = [path("api/delete/", delete_record), path("admin/", admin.site.url
 if settings.LOCAL:
     root = settings.BASE_DIR.parent / "frontend"
     urlpatterns += [path("", serve, {"path": "index.html", "document_root": root}),
-                    re_path(r"^(?P<path>[\w-]+\.(?:js|css))$", serve, {"document_root": root})]
+                    re_path(r"^(?P<path>[\w-]+\.(?:js|css|jpg|png|svg|ico))$", serve, {"document_root": root})]
