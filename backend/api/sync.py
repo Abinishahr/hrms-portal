@@ -26,8 +26,6 @@ def money(v):
 KINDS = {
     "client": ("clients", "rows", 5, lambda r: ("Clients", r[0], r[1], None, None)),
     "vendor": ("vendors", "rows", 5, lambda r: ("Vendor", r[0], f"Quotation: {r[2]} (₹{r[1]})", {"Approved": "Completed", "Rejected": "Blocked"}.get(r[4], "Pending"), None)),
-    "candidate": ("recruitment", "rows", 5, lambda r: ("HR", f"{r[1]} Hiring", f"Candidate: {r[0]} ({r[3]})", {"Selected": "Completed", "Rejected": "Blocked"}.get(r[4], "In Progress"), None)),
-    "position": ("recruitment", "positions", 1, lambda r: ("HR", f"{r[0]} Hiring", "Open position", "In Progress", None)),
     "collab": ("collab", "rows", 8, lambda r: ("Collaboration", r[0], f"{r[1]} · ₹{money(r[3])} (received ₹{money(r[4])}) · {r[5]}", "Completed" if float(r[4]) >= float(r[3]) else "Pending", fmt(r[2]))),
     "content": ("content", "rows", 5, lambda r: ("Content", r[2], r[3], "Completed" if r[4] == "Posted" else "Pending", fmt(r[0]))),
 }
@@ -64,6 +62,8 @@ def pull_all(tasks):
         if len(t) < 8 or not t[7]:
             continue
         kind, uid = t[7].split(":", 1)
+        if kind not in KINDS:
+            continue
         key, name, size, _ = KINDS[kind]
         src = sources.get(key) or sources.setdefault(key, Page.objects.get(key=key))
         rows = src.data.setdefault(name, [])

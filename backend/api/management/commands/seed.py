@@ -153,14 +153,21 @@ class Command(BaseCommand):
         Page.objects.get_or_create(key="employees", defaults={"data": {"rows": EMPLOYEES}})
         Page.objects.get_or_create(key="tasks", defaults={"data": {"rows": tasks()}})
         Page.objects.get_or_create(key="clients", defaults={"data": {"rows": CLIENTS}})
-        for key, data in [("recruitment", {"rows": [], "joining": ""}), ("performance", {"rows": EVALS, "notes": NOTES}), ("calendar", {})]:
+        for key, data in [("performance", {"rows": EVALS, "notes": NOTES}), ("calendar", {})]:
             Page.objects.get_or_create(key=key, defaults={"data": data})
         for key, data in [("contest", {"values": [""] * 7}), ("vendors", {"rows": []}), ("finance", {"rows": []}),
                           ("settings", {"values": ["Studio Vibes & High Click Studio", "Abinisha", "", "Nov–Dec 2026", True, True, True]})]:
             Page.objects.get_or_create(key=key, defaults={"data": data})
         for key in ("collab", "content"):
             Page.objects.get_or_create(key=key, defaults={"data": {"rows": []}})
+        # The Recruitment page was removed: drop its data and the tracker rows it created
+        tracker = Page.objects.get(key="tasks")
+        for t in tracker.data["rows"]:
+            if len(t) > 7 and t[7].split(":")[0] in ("candidate", "position"):
+                t[3], t[7] = "Deleted", ""
+        tracker.save()
+        Page.objects.filter(key="recruitment").delete()
         # Link everything entered so far to the Master Task Tracker (safe to run again)
-        for key in ("clients", "vendors", "recruitment", "collab", "content"):
+        for key in ("clients", "vendors", "collab", "content"):
             Page.objects.get(key=key).save()
         Page.objects.filter(key="workflows").delete()  # Process Workflows page was removed

@@ -26,18 +26,19 @@ PROFILE = ["Workspace Name", "HR & CRM Lead", "Contact Email", "Reporting Period
 SITES = ["High Click Photography", "Studio Vibes", "Abinisha Studio", "Zero Amphs", "Zee N Zee"]
 COLLAB = [("Website", SITES), "Event", "Date", ("Amount", float), ("Received", float), "Client", "Phone?", "Details?"]
 
+EXPENSE = [("Website", SITES), "Item", "Date", ("Amount", float)]
+
 SECTIONS = {
     "Overview Dashboard": ("overview", [table("Upcoming Events", "Event,Date", "events"),
         table("Client Follow-ups", "Follow-up,Badge", "followups"), table("Recruitment and Joining", "Item,Badge", "recruitment")]),
     "Employee Directory": ("employees", [table("Employees", EMPLOYEE)]),
     "Employee Performance Management": ("performance", [table("Task evaluations", ["Employee", "Work / Task", ("Rating", float), "Details?", "Source"])]),
     "Master Task Tracker": ("tasks", [tasks("All tasks")]),
-    "Recruitment Management": ("recruitment", [table("New open positions", "Position", "positions"), table("Candidates", "Name,Position,Contact?,Stage,Status"), cells("Joining", ["Confirmed date"], "joining", None)]),
     "Client Management": ("clients", [table("Clients", "Name,Work Type,Summary?,Payment Status?,Note?")]),
     "Event Calendar": ("tasks", [tasks("Events", lambda i, r: r[0] == "Events")]),
     "Content Scheduling": ("content", [table("Schedule", ["Date", "Time", ("Website", SITES), "Content", ("Status", ["Scheduled", "Posted"])])]),
     "Vendors Management": ("vendors", [table("Quotations", ["Vendor", ("Amount", float), "Service?", "Contact?", ("Approval", ["Pending", "Approved", "Rejected"])])]),
-    "Finance and Payments": ("collab", [table("Website amounts", COLLAB)]),
+    "Finance and Payments": ("collab", [table("Website income", COLLAB), table("Website expenses", EXPENSE, "expenses")]),
     "Collaboration": ("collab", [table("Website entries", COLLAB)]),
     "Reports and Analytics": ("tasks", [tasks("Reports are calculated from these tasks")]),
     "Settings": ("settings", [cells("Portal settings", PROFILE)]),

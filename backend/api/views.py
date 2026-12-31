@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_GET, require_POST
 from .auth import token_required
 from .models import Page
+from .sync import SITES
 
 STATUSES = ["Pending", "Not Started", "Completed", "In Progress", "Awaiting Client", "Blocked"]
 NOTES = {"T030": " (~7 Dec 2026)", "T066": " (₹10,000)"}
@@ -50,8 +51,7 @@ def overview_tasks(data, rows):
     st[7][1:3] = f"{round(done / len(hr) * 100) if hr else 0}%", f"{done} of {len(hr)} HR tasks done"
     ids = {"Video Editor": "T024", "Graphic Designer": "T027", "New Employee Joining": "T030"}
     data["recruitment"] = [x for x in data["recruitment"] if ids.get(x[0]) not in gone]
-    opened_positions = Page.objects.get(key="recruitment").data.get("positions", [])
-    data["recruitment"] += [[p[0], "Open"] for p in opened_positions]
+
 
 @token_required
 @require_GET
@@ -65,7 +65,7 @@ def page(request, key):
     if key == "clients":
         rows = get_object_or_404(Page, key="tasks").data["rows"]
         data["tasks"] = [[f"T{i:03}", r[1], r[2], r[3]] for i, r in enumerate(rows, 1) if r[0] == "Clients" and r[3] != "Deleted"]
-    if key in ("recruitment", "calendar", "performance", "contest", "vendors", "finance"):
+    if key in ("calendar", "performance", "contest", "vendors", "finance"):
         data["tasks"] = get_object_or_404(Page, key="tasks").data["rows"]
     if key == "performance":
         data["employees"] = get_object_or_404(Page, key="employees").data["rows"]
@@ -76,6 +76,7 @@ def page(request, key):
         data["tasks"] = [[shift(x[0]), *x[1:]] for x in data["tasks"]]
         for name in ("collab", "content"):
             data[name] = Page.objects.get(key=name).data["rows"]
+        data["expenses"] = Page.objects.get(key="collab").data.get("expenses", [])
     if key == "clients":
         data["rows"] = [r[:4] + [shift(r[4])] for r in data["rows"]]
         data["tasks"] = [[shift(t[0]), *t[1:]] for t in data["tasks"]]
@@ -165,20 +166,23 @@ def save_client(request):
 @require_POST
 @transaction.atomic
 def add_entry(request, key):
-    sizes = {"recruitment": 5, "performance": 5, "vendors": 5, "finance": 4, "contest": 7, "settings": 7, "collab": 8, "content": 5}
+    sizes = {"performance": 5, "vendors": 5, "finance": 4, "contest": 7, "settings": 7, "collab": 8, "content": 5}
     if request.content_type != "application/json" or key not in sizes:
         return JsonResponse({"error": "Saving is disabled here"}, status=403)
     page = get_object_or_404(Page.objects.select_for_update(), key=key)
     try:
         body = json.loads(request.body)
-        if "joining" in body and key == "recruitment":
-            page.data["joining"] = str(body["joining"])
-        elif "position" in body and key == "recruitment":
-            name = str(body["position"]).strip()
-            positions = page.data.setdefault("positions", [])
-            if not name or name.lower() in ["video editor", "graphic designer"] + [p[0].lower() for p in positions]:
-                return JsonResponse({"error": "Enter a position that is not already open"}, status=400)
-            positions.append([name])
+        if "expense" in body and key == "collab":
+            row = [str(v).strip() for v in body["expense"]]
+            if len(row) != 4 or row[0] not in SITES or not row[1] or not row[2] or not float(row[3]) >= 0:
+                raise ValueError
+            expenses, i = page.data.setdefault("expenses", []), body.get("i")
+            if i is None:
+                expenses.append(row)
+            elif 0 <= int(i) < len(expenses):
+                expenses[int(i)] = row
+            else:
+                raise ValueError
         elif key in ("contest", "settings"):
             if not isinstance(body["values"], list) or len(body["values"]) != sizes[key]:
                 raise ValueError
@@ -212,14 +216,14 @@ def add_entry(request, key):
 @transaction.atomic
 def delete_record(request):
     lists = {"tasks": "rows", "employees": "rows", "clients": "rows", "vendors": "rows",
-             "finance": "rows", "collab": "rows", "content": "rows", "performance": "rows", "recruitment": "rows", "positions": "positions"}
+             "finance": "rows", "collab": "rows", "content": "rows", "performance": "rows", "expenses": "expenses"}
     try:
         body = json.loads(request.body)
         key, i = body["page"], int(body["i"])
         if body.get("confirm") != "EKA":
             return JsonResponse({"error": "Type EKA to delete"}, status=400)
         name = lists[key]
-        page = Page.objects.select_for_update().get(key="recruitment" if key == "positions" else key)
+        page = Page.objects.select_for_update().get(key={"expenses": "collab"}.get(key, key))
         rows = page.data[name]
         if not 0 <= i < len(rows) or key == "employees" and len(rows) == 1:
             return JsonResponse({"error": "This record cannot be deleted"}, status=400)

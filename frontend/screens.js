@@ -1,4 +1,4 @@
-// Performance, Recruitment and Event Calendar
+// Performance and Event Calendar
 let person = 0, agenda = false;
 
 function popup(title, fields, url, body) {
@@ -26,24 +26,6 @@ async function post(url, body, error) {
 }
 
 const crumb = (name, title, sub = "") => `<div><small>Dashboard / <b>${name}</b></small><h1>${title}</h1><small>${sub}</small></div>`;
-
-function recruitment(d) {
-  const status = n => d.tasks[n - 1][3];
-  const step = (label, s) => s === "Deleted" ? "" : `<div class="step ${s === "Pending" ? "s0" : s === "In Progress" ? "s3" : "s1"}"><b>${label}</b><br>${s}</div>`;
-  const stat = (l, v, n) => `<div class="card stat"><span>${l}</span><br><strong>${v}</strong><small>${n}</small></div>`;
-  const removed = n => status(n) === "Deleted";
-  const hiring = (name, first, test) => [0, 1, 2].every(k => removed(first + k)) ? "" : `<div class="card">${head(name + " Hiring", `T0${first - 1}–T0${first + 1} · Hiring poster published`, '<span class="tag s2">Poster Published</span>')}<div class="steps">${["Applications", "Shortlisting", "Interview", test, "Evaluation", "Selection", "Joining"].map((l, k) => step(`${k + 1}. ${l}`, status(first + (k ? 2 : 1)))).join("")}</div></div>`;
-  const positions = (d.positions || []).map(p => p[0]);
-  const stages = ["Applications", "Shortlisting", "Interview", "Skill Test", "Evaluation", "Selection", "Joining"];
-  const opened = positions.map(p => `<div class="card">${head(esc(p) + " Hiring", "New open position", del("positions", positions.indexOf(p)))}<div class="steps">${stages.map((l, k) => { const n = d.rows.filter(r => r[1] === p && r[3] === l).length; return `<div class="step ${n ? "s3" : "s1"}"><b>${k + 1}. ${l}</b><br>${n} candidate${n === 1 ? "" : "s"}</div>`; }).join("")}</div></div>`).join("");
-  const date = d.joining || "To Be Confirmed";
-  const open = [["Video Editor", 24], ["Graphic Designer", 27]].filter(([, n]) => ![0, 1, 2].every(k => removed(n + k))).map(x => x[0]);
-  return `${crumb("Recruitment Management", "Recruitment &amp; Onboarding")}
-  <div class="g4">${stat("Open Positions", open.length + positions.length, [...open, ...positions].map(esc).join(" · "))}${stat("Applications Received", d.rows.length || "—", d.rows.length ? "Candidates entered" : "Unknown in source workbook")}${stat("Selected Candidates", d.rows.filter(r => r[4] === "Selected").length || "—", "Awaiting shortlisting")}${stat("New Employee Joining", "~7 Dec 2026", "Exact date: " + esc(date))}</div>
-  <div class="g3 two">${hiring("Video Editor", 24, "Editing Test")}${hiring("Graphic Designer", 27, "Design Test")}${opened}</div>
-  <div class="card">${head("New Employee Joining &amp; Onboarding (T029–T032)", `Expected joining: around 7 December 2026 · Exact confirmed date: <b>${esc(date)}</b>`, '<div class="row"><input type="date" id="join"><button class="dark" id="confirm">Confirm Date</button></div>')}<div class="steps wide">${["Confirm Joining Date", "Collect Documents", "Joining Formalities", "Complete Onboarding"].map((l, k) => step(`${k + 1}. ${l} (T0${29 + k})`, status(30 + k))).join("")}</div></div>
-  <div class="card">${head("Candidate Pipeline", "Add candidates to move them through stages.")}<table><tr>${["Candidate Name", "Position", "Contact", "Current Stage", "Status", "Action"].map(h => `<th>${h}</th>`).join("")}</tr>${d.rows.map((r, i) => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}<td>${del("recruitment", i)}</td></tr>`).join("") || '<tr><td colspan="5">No candidates entered yet. Click "Add Candidate" to log an applicant.</td></tr>'}</table></div>`;
-}
 
 function performance(d) {
   person = Math.min(person, d.employees.length - 1);
@@ -82,12 +64,6 @@ const EXTRA = {
     const add = () => popup("Add Evaluation: " + esc(d.employees[person][0]), [["Work / Task"], ["Rating (/5)", 'type="number" min="0" max="5" step="0.1"'], ["Reported Work Details"]], "add/performance", ([t, r, x]) => ({ row: [d.employees[person][0], t, r, x, "HR Entry"] }));
     $("header .dark").onclick = $("#comment").onclick = add;
     $(".people").onclick = e => { const b = e.target.closest("[data-p]"); if (b) { person = +b.dataset.p; show(); } };
-  } },
-  4: { key: "recruitment", title: "HR Recruitment · Candidate counts blank until real numbers are entered", button: "+ Add Candidate", render: recruitment, bind(d) {
-    $("header .dark").insertAdjacentHTML("beforebegin", '<button id="open">+ Open Position</button>');
-    $("#open").onclick = () => popup("Open New Position", [["Position Title"]], "add/recruitment", ([position]) => ({ position }));
-    $("header .dark").onclick = () => popup("Add Candidate", [["Candidate Name"], ["Position", "", ["Video Editor", "Graphic Designer", ...(d.positions || []).map(p => esc(p[0]))]], ["Contact"], ["Current Stage", "", ["Applications", "Shortlisting", "Interview", "Skill Test", "Evaluation", "Selection", "Joining"]], ["Status", "", ["In Progress", "Selected", "Rejected"]]], "add/recruitment", row => ({ row }));
-    $("#confirm").onclick = () => $("#join").value && post("add/recruitment", { joining: $("#join").value });
   } },
   6: { key: "calendar", get title() { return monthName(); }, button: "+ Add Event", render: calendar, bind() {
     $("header .dark").insertAdjacentHTML("beforebegin", `<button id="mode">${agenda ? "Month" : "Agenda"}</button>`);

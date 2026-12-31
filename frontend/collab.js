@@ -5,7 +5,7 @@ let site = "";
 
 function siteSummary(rows) {
   const line = (name, list) => [name, list.length, money(sum(list, 3)), money(sum(list, 4)), money(sum(list, 3) - sum(list, 4))];
-  return `<div class="card"><h2>Website Amounts</h2>${table(["Website", "Events", "Total", "Received", "Pending"], [...SITES.map(s => line(s, rows.filter(r => r[0] === s))), line("All websites", rows).map(v => `<b>${v}</b>`)])}</div>`;
+  return `<div class="card"><h2>Website Income</h2>${table(["Website", "Events", "Total", "Received", "Pending"], [...SITES.map(s => line(s, rows.filter(r => r[0] === s))), line("All websites", rows).map(v => `<b>${v}</b>`)])}</div>`;
 }
 
 function entries(d) {
@@ -16,15 +16,22 @@ function entries(d) {
 
 const collaboration = d => `${crumb("Collaboration", "Collaboration", "Events, payments and client details for each website.")}
   <div class="chips">${["", ...SITES].map(s => `<button data-site="${s}" class="${s === site ? "dark2" : ""}">${s || "All websites"}</button>`).join("")}</div>${siteSummary(d.rows)}${entries(d)}`;
-const payments = d => `${crumb("Finance &amp; Payments", "Finance &amp; Payments", "Amounts from all five websites.")}${siteSummary(d.rows)}${entries(d)}`;
+const expenseSummary = (rows, exp) => {
+  const mine = s => exp.filter(e => e[0] === s), got = s => sum(rows.filter(r => r[0] === s), 4);
+  const line = (name, list, received) => [name, list.length, money(sum(list, 3)), money(received - sum(list, 3))];
+  return `<div class="card"><h2>Website Expenses</h2>${table(["Website", "Entries", "Total Expense", "Net (Received − Expense)"], [...SITES.map(s => line(s, mine(s), got(s))), line("All websites", exp, sum(rows, 4)).map(v => `<b>${v}</b>`)])}</div>`;
+};
+const expenseList = exp => `<div class="card">${head("Expense Entries", "Spending recorded for each website")}${table(["Website", "Expense", "Date", "Amount", "Action"], exp.map((e, i) => [esc(e[0]), esc(e[1]), esc(e[2]), money(e[3]), `<button data-xedit="${i}">Edit</button> ${del("expenses", i)}`]), "No expenses yet.")}</div>`;
+const payments = d => `${crumb("Finance &amp; Payments", "Finance &amp; Payments", "Income and expenses for all five websites.")}${siteSummary(d.rows)}${expenseSummary(d.rows, d.expenses || [])}${entries(d)}${expenseList(d.expenses || [])}`;
 
-function editor(title, fields, page, row, i) {
-  popup(title, fields, "add/" + page, values => ({ row: values, i }));
+function editor(title, fields, page, row, i, key = "row") {
+  popup(title, fields, "add/" + page, values => ({ [key]: values, i }));
   if (row) [...document.querySelector("dialog").querySelectorAll("input,select")].forEach((x, k) => x.value = row[k]);
 }
 
 const money$ = 'type="number" min="0" step="any"';
 const ENTRY = [["Website", "", SITES], ["Event Name"], ["Date", 'type="date"'], ["Amount (₹)", money$], ["Amount Received (₹)", money$], ["Client Name"], ["Client Phone", "?"], ["Client Details", "?"]];
+const EXPENSE = [["Website", "", SITES], ["Expense Item"], ["Date", 'type="date"'], ["Amount (₹)", money$]];
 const POST = [["Upload Date", 'type="date"'], ["Time", 'type="time"'], ["Website", "", SITES], ["Content Title"], ["Status", "", ["Scheduled", "Posted"]]];
 
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -44,6 +51,13 @@ function bindRows(d, title, fields, page) {
 
 Object.assign(EXTRA, {
   7: { key: "content", title: "Content Scheduling", button: "+ Schedule Content", render: schedule, bind: d => bindRows(d, "Schedule Content", POST, "content") },
-  9: { key: "collab", title: "Finance &amp; Payments", button: "+ Add Entry", noDate: true, render: payments, bind: d => bindRows(d, "Website Entry", ENTRY, "collab") },
+  9: { key: "collab", title: "Finance &amp; Payments", button: "+ Add Expense", noDate: true, render: payments, bind: d => {
+    bindRows(d, "Website Entry", ENTRY, "collab");
+    const expense = (row, i) => editor("Expense", EXPENSE, "collab", row, i, "expense");
+    $("header .dark").insertAdjacentHTML("beforebegin", '<button id="income">+ Add Income</button>');
+    $("#income").onclick = () => editor("Website Entry", ENTRY, "collab", null, null);
+    $("header .dark").onclick = () => expense(null, null);
+    document.querySelectorAll("[data-xedit]").forEach(b => b.onclick = () => expense((d.expenses || [])[+b.dataset.xedit], +b.dataset.xedit));
+  } },
   14: { key: "collab", title: "Collaboration", button: "+ Add Entry", noDate: true, render: collaboration, bind: d => bindRows(d, "Website Entry", ENTRY, "collab") }
 });

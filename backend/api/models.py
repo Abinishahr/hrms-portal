@@ -1,6 +1,6 @@
 from django.db import models
 _busy = False
-WATCHED = {"tasks", "clients", "vendors", "recruitment", "collab", "content"}
+WATCHED = {"tasks", "clients", "vendors", "collab", "content"}
 
 class Task(models.Model):
     """Master Task Tracker: one row per task, like the table on the website."""
@@ -79,7 +79,7 @@ class Page(models.Model):
 SECTIONS = ["Overview Dashboard", "Employee Directory", "Employee Performance Management", "Master Task Tracker",
             "Recruitment Management", "Client Management", "Event Calendar", "Content Scheduling", "Vendors Management",
             "Finance and Payments", "Operations Management", "Process Workflows", "Reports and Analytics", "Settings", "Profile", "Collaboration"]
-HIDDEN = {"Operations Management", "Process Workflows"}  # removed from the portal
+HIDDEN = {"Operations Management", "Process Workflows", "Recruitment Management"}  # removed from the portal
 SECTION_MODELS = {}
 for number, title in enumerate(SECTIONS, 1):
     shown = [t for t in SECTIONS if t not in HIDDEN].index(title) + 1 if title not in HIDDEN else 0
