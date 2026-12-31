@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 
 ORIGINAL_CLIENTS = {"Pavithra", "Jayshree", "Kanimozhi", "Thirunavukarasu", "Sathish", "Nandhini", "Reji", "Nivedita", "Pradeep", "Bharathi"}
-SITES = ["High Click Photography", "Studio Vibes", "Abinisha Studio", "Zero Amphs", "Zee N Zee"]
+SITES = ["High Click Photography", "Studio Vibes", "Zero Amphs", "Zee N Zee"]
 
 def fmt(iso):
     try:

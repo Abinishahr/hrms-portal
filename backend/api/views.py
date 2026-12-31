@@ -174,7 +174,7 @@ def add_entry(request, key):
         body = json.loads(request.body)
         if "expense" in body and key == "collab":
             row = [str(v).strip() for v in body["expense"]]
-            if len(row) != 4 or row[0] not in SITES or not row[1] or not row[2] or not float(row[3]) >= 0:
+            if len(row) != 4 or not row[0] or not row[1] or not row[2] or not float(row[3]) >= 0:
                 raise ValueError
             expenses, i = page.data.setdefault("expenses", []), body.get("i")
             if i is None:

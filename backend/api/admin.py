@@ -23,10 +23,10 @@ EMPLOYEE = ["Name", "Designation", "Department", ("Task Count", int), ("Avg Rati
 PROFILE = ["Workspace Name", "HR & CRM Lead", "Contact Email", "Reporting Period",
            ("Use 74 records as primary", bool), ("Flag unprovided fields", bool), ("Separate Excel ratings", bool)]
 
-SITES = ["High Click Photography", "Studio Vibes", "Abinisha Studio", "Zero Amphs", "Zee N Zee"]
+SITES = ["High Click Photography", "Studio Vibes", "Zero Amphs", "Zee N Zee"]
 COLLAB = [("Website", SITES), "Event", "Date", ("Amount", float), ("Received", float), "Client", "Phone?", "Details?"]
 
-EXPENSE = [("Website", SITES), "Item", "Date", ("Amount", float)]
+EXPENSE = ["Brand", "Item", "Date", ("Amount", float)]
 
 SECTIONS = {
     "Overview Dashboard": ("overview", [table("Upcoming Events", "Event,Date", "events"),
@@ -38,7 +38,7 @@ SECTIONS = {
     "Event Calendar": ("tasks", [tasks("Events", lambda i, r: r[0] == "Events")]),
     "Content Scheduling": ("content", [table("Schedule", ["Date", "Time", ("Website", SITES), "Content", ("Status", ["Scheduled", "Posted"])])]),
     "Vendors Management": ("vendors", [table("Quotations", ["Vendor", ("Amount", float), "Service?", "Contact?", ("Approval", ["Pending", "Approved", "Rejected"])])]),
-    "Finance and Payments": ("collab", [table("Website income", COLLAB), table("Website expenses", EXPENSE, "expenses")]),
+    "Finance and Payments": ("collab", [table("Brand income", COLLAB), table("Expense", EXPENSE, "expenses")]),
     "Collaboration": ("collab", [table("Website entries", COLLAB)]),
     "Reports and Analytics": ("tasks", [tasks("Reports are calculated from these tasks")]),
     "Settings": ("settings", [cells("Portal settings", PROFILE)]),

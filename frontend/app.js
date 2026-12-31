@@ -13,7 +13,7 @@ function overview(d) {
   const max = Math.max(...d.departments.map(x => x[1]));
   return `<div class="row"><div><h1>Overview Dashboard</h1><small>Studio Vibes &amp; High Click Studio · Primary source: Master Task Tracker (${total} records) &amp; Employee Performance Workbook</small></div><button onclick="location.hash=3">Open Master Tracker</button></div>
   <div class="warn" ${total === 74 ? "" : "hidden"}>${icon("triangle-alert")}<div><b>Data Verification Warning: Tracker Count Mismatch (74 vs 79)</b><br>The source Excel Visual Dashboard reports <b>79</b> total tasks (10 completed, 50 pending, 2 awaiting client), whereas the <b>Master Task Tracker &amp; Chart Data</b> contain exactly <b>74</b> verified records (5 completed, 4 in progress, 48 pending, 4 awaiting client, 12 not started, 1 blocked). This portal uses the verified <b>74</b> count as the primary source.</div><button onclick="location.hash=3">Verify 74 Records</button></div>
-  ${reminders(d.content)}${siteSummary(d.collab)}${expenseSummary(d.collab, d.expenses || [])}
+  ${reminders(d.content)}${siteSummary(d.collab)}
   <div class="g4">${d.stats.map(([l, v, n, x]) => `<div class="card stat"><div class="row"><span>${l}</span>${x[0] === "#" ? `<span class="dot" style="background:${x}"></span>` : /^[A-Z]/.test(x) ? tag(x) : icon(x)}</div><div class="row"><strong>${v}</strong><small>${n}</small></div></div>`).join("")}</div>
   <div class="g2"><div class="card">${head("Task Status Distribution", "Click any status to open filtered tracker", `<span class="mono">n = ${total}</span>`)}<br><div class="row"><div class="donut" style="background:conic-gradient(${slices})"><div><b>${total}</b><small>Total Tasks</small></div></div><div class="legend">${d.status.map(([l, n, c]) => `<p><span><span class="dot" style="background:${c}"></span> ${l}</span><b>${n}</b></p>`).join("")}</div></div></div>
   <div class="card">${head("Department-wise Task Breakdown", "9 departments from CHART DATA · click a row to filter", `<small>Open Priorities: <b style="color:#b23434">${d.open[0]} High</b> · ${d.open[1]} Med · ${d.open[2]} Low</small>`)}<br>${d.departments.map(([l, n, p], i) => `<div class="bar"><span>${l}</span><u><s style="width:${n / max * 100}%;${i ? (l === "Operations" ? "background:#1e8763" : "") : "background:#252b3b"}"></s></u><span class="mono">${n} (${p}%)</span></div>`).join("")}</div></div>
@@ -180,8 +180,16 @@ document.addEventListener("click", e => {
   if (confirm !== null) post("delete", { page, i: +i, confirm });
 });
 
-const TODAY = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-const HEADER = $("header").innerHTML.replace("19 Dec 2026", TODAY);
+const todayLabel = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const HEADER = $("header").innerHTML.replace("19 Dec 2026", todayLabel());
+// keep the date in the top bar correct, even if the page stays open past midnight
+function refreshDate() {
+  const chip = $("header .date");
+  const text = [...(chip?.childNodes || [])].filter(n => n.nodeType === 3).pop();
+  if (text && text.nodeValue !== todayLabel()) text.nodeValue = todayLabel();
+}
+setInterval(refreshDate, 15000);
+document.addEventListener("visibilitychange", refreshDate);
 
 async function profile() {
   const r = await fetch(`${API_URL}/api/pages/settings/`);
@@ -198,6 +206,7 @@ async function show() {
   if (!NAV[i]) { location.hash = 0; return; }
   $("nav").innerHTML = [0,1,2,3,5,6,7,8,14,9,12,13].map(k => { const [ic, n] = NAV[k]; return `<a href="#${k}" class="${k === i ? "on" : ""}">${icon(ic)}${n}</a>`; }).join("");
   $("header").innerHTML = HEADER;
+  refreshDate();
   $("header").classList.toggle("short", [1, 3, 5].includes(i));
   if (i === 5) {
     $("header input").placeholder = "Search clients, work type, or Task ID (T037–T061)...";
